@@ -1,0 +1,62 @@
+{
+  "arpg_genshin": {
+    "label": "ARPG (Genshin layout)",
+    "deadzone": 0.28,
+    "stick": {"mode": "keys", "up": "w", "down": "s", "left": "a", "right": "d"},
+    "stick_l": {"mode": "mouse", "speed": 1100, "curve": 1.7},
+    "buttons": {
+      "cross": "space", "square": "mouse_left", "circle": "e", "triangle": "q", "r": "mouse_right",
+      "up": "1", "right": "2", "down": "3", "left": "4",
+      "start": "esc", "select": "m"
+    },
+    "buttons_l": {
+      "cross": "f", "square": "r", "circle": "x", "triangle": "t",
+      "up": "b", "right": "c", "down": "z", "left": "j"
+    }
+  },
+  "action_2d": {
+    "label": "2D action (Hollow Knight layout)",
+    "deadzone": 0.4,
+    "stick": {"mode": "keys", "up": "up", "down": "down", "left": "left", "right": "right"},
+    "buttons": {
+      "cross": "z", "square": "x", "circle": "a", "triangle": "f", "l": "s", "r": "c",
+      "up": "up", "down": "down", "left": "left", "right": "right",
+      "start": "esc", "select": "i"
+    }
+  },
+  "rpg_visual_novel": {
+    "label": "RPG / Visual Novel (Z/X/Shift/Ctrl)",
+    "deadzone": 0.24,
+    "stick": {"mode": "mouse", "speed": 1050, "curve": 1.8},
+    "buttons": {
+      "circle": "z", "cross": "x", "square": "shift", "triangle": "space",
+      "r": "ctrl", "up": "up", "down": "down", "left": "left", "right": "right",
+      "start": "esc", "select": "enter"
+    },
+    "buttons_l": {
+      "circle": "mouse_left", "cross": "mouse_right",
+      "up": "wheel_up", "down": "wheel_down"
+    }
+  },
+  "desktop_mouse": {
+    "label": "Desktop mouse",
+    "deadzone": 0.2,
+    "stick": {"mode": "mouse", "speed": 1300, "curve": 2.0},
+    "stick_r": {"mode": "mouse", "speed": 350, "curve": 1.3},
+    "buttons": {
+      "cross": "mouse_left", "circle": "mouse_right", "square": "enter", "triangle": "backspace",
+      "up": "up", "down": "down", "left": "left", "right": "right",
+      "start": "win", "select": "esc"
+    },
+    "buttons_l": {
+      "cross": "mouse_middle", "up": "wheel_up", "down": "wheel_down", "left": "pageup", "right": "pagedown",
+      "circle": "browser_back", "square": "tab"
+    },
+    "repeat": ["up", "down", "left", "right", "backspace", "pageup", "pagedown", "tab"]
+  },
+  "xbox_pad": {
+    "label": "Xbox 360 pad (needs ViGEmBus)",
+    "backend": "vigem",
+    "deadzone": 0.12
+  }
+}

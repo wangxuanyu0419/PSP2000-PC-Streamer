@@ -1,0 +1,14 @@
+.venv/
+.build/
+__pycache__/
+*.py[cod]
+*.o
+*.elf
+*.prx
+PARAM.SFO
+pc_streamer/settings.json
+.DS_Store
+._*
+.env
+/PSP2000_Suite/
+/Yu-PSP/
