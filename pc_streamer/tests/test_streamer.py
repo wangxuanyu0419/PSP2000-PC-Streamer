@@ -341,6 +341,33 @@ def test_psp_resolution_sharpener_and_ctrl_caps_negotiation(host):
     psp.sock.close()
 
 
+def test_auto_discovery_via_udp_beacon_and_reconnect(host, monkeypatch):
+    monkeypatch.setattr(S, "local_lan_ipv4s", lambda: [])   # allow 127.0.0.1 loopback in unit test
+    listener = socket.create_server(("127.0.0.1", 0))
+    listener.settimeout(3)
+    psp_port = listener.getsockname()[1]
+
+    host.update_settings({"port": psp_port, "psp_ip": ""})
+    host.set_mode("auto")
+    assert wait_for(lambda: host.state == "searching")
+
+    # Simulate PSP broadcasting PSPS_HELLO UDP beacon -> Mac auto-connects without manual IP entry
+    assert S.parse_beacon(b"garbage", "127.0.0.1", psp_port) is None
+    beacon_pkt = P.BEACON.pack(P.BEACON_MAGIC, 2, psp_port)
+    assert S.parse_beacon(beacon_pkt, "127.0.0.1", 12580) == ("127.0.0.1", psp_port)
+    with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as u:
+        u.sendto(beacon_pkt, ("127.0.0.1", psp_port))
+
+    conn, _ = listener.accept()
+    psp = FakePSP(conn)
+    assert wait_for(lambda: host.state == "streaming" and host.settings["psp_ip"] == "127.0.0.1")
+
+    # When PSP disconnects, host automatically returns to "searching" ready for next session
+    psp.sock.close()
+    assert wait_for(lambda: host.state == "searching")
+    listener.close()
+
+
 @pytest.mark.parametrize("how", ["close", "bye", "garbage", "silence"])
 def test_keys_are_released_when_the_psp_goes_away(host, how):
     host.set_mode("listen", "127.0.0.1")

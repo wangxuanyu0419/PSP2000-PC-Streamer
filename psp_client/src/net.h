@@ -38,6 +38,7 @@ int net_wifi_state(void);               /* PSP_NET_APCTL_STATE_* */
 int net_local_ip(char ip[16]);          /* 1 if the PSP has an address */
 int net_listen(const unsigned char *ip, int port);   /* ip NULL = all interfaces */
 int net_accept(int listener);           /* socket, or -1 while nobody has connected */
+void net_broadcast_hello(const char *local_ip, int tcp_port); /* UDP auto-discovery beacon */
 int net_connect_start(const unsigned char ip[4], int port);     /* socket (still connecting) or < 0 */
 int net_connect_poll(int sock);         /* 1 connected, 0 not yet, < 0 failed */
 void net_close(int sock);

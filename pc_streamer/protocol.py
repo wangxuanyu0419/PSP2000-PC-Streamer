@@ -5,6 +5,8 @@ magic "PSPS" | type u8 | flags u8 | hdr_extra u16 | seq u32 | payload_len u32
 import struct
 
 MAGIC = b"PSPS"
+BEACON_MAGIC = b"PSPS_HELLO"
+BEACON = struct.Struct("<10sHH")         # magic "PSPS_HELLO", version u16, tcp_port u16
 HEADER = struct.Struct("<4sBBHII")
 INPUT = struct.Struct("<IBBI")          # buttons, lx, ly, client_ts_ms (10 bytes, packed)
 TS = struct.Struct("<I")

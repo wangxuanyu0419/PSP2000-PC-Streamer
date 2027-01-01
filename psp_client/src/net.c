@@ -98,6 +98,26 @@ int net_accept(int listener) {
     return s < 0 ? -1 : s;
 }
 
+void net_broadcast_hello(const char *local_ip, int tcp_port) {
+    unsigned char pkt[14] = {'P', 'S', 'P', 'S', '_', 'H', 'E', 'L', 'L', 'O', 2, 0,
+                             (unsigned char)(tcp_port & 0xFF), (unsigned char)((tcp_port >> 8) & 0xFF)};
+    int one = 1, s = sceNetInetSocket(AF_INET, SOCK_DGRAM, 0);
+    if (s < 0) return;
+    sceNetInetSetsockopt(s, SOL_SOCKET, SO_BROADCAST, &one, sizeof one);
+    sceNetInetSetsockopt(s, SOL_SOCKET, SO_NONBLOCK, &one, sizeof one);
+    unsigned char bcast[4] = {255, 255, 255, 255};
+    struct sockaddr_in a;
+    address(&a, bcast, tcp_port);
+    sceNetInetSendto(s, pkt, sizeof pkt, 0, (struct sockaddr *)&a, sizeof a);
+    unsigned ip0, ip1, ip2, ip3;
+    if (local_ip && sscanf(local_ip, "%u.%u.%u.%u", &ip0, &ip1, &ip2, &ip3) == 4 && (ip0 | ip1 | ip2 | ip3) < 256) {
+        unsigned char sub[4] = {(unsigned char)ip0, (unsigned char)ip1, (unsigned char)ip2, 255};
+        address(&a, sub, tcp_port);
+        sceNetInetSendto(s, pkt, sizeof pkt, 0, (struct sockaddr *)&a, sizeof a);
+    }
+    sceNetInetClose(s);
+}
+
 int net_connect_start(const unsigned char ip[4], int port) {
     struct sockaddr_in a;
     int s = new_socket();

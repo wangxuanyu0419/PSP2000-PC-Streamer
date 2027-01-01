@@ -69,7 +69,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
             if self.path == "/api/settings":
                 self.streamer.update_settings(data)
             elif self.path == "/api/mode":
-                self.streamer.set_mode({"connect": "connect", "listen": "listen"}.get(data.get("mode"), "idle"))
+                self.streamer.set_mode({"auto": "auto", "connect": "connect", "listen": "listen"}.get(data.get("mode"), "idle"))
             elif self.path == "/api/quit":
                 self.quit_event.set()
             else:

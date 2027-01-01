@@ -1,4 +1,4 @@
-"""PSP2000 PC Streamer, host side. See --help."""
+"""PSP2000 PC Streamer, host side. Defaults to zero-config Auto-Discover mode unless --idle/--listen/--connect is set."""
 import argparse
 import ctypes
 import json
@@ -16,8 +16,10 @@ from input_map import DryRunBackend, load_profiles, system_backend
 def parse(argv=None):
     ap = argparse.ArgumentParser(prog="PSPStreamer", description="Stream this desktop to a PSP-2000.")
     how = ap.add_mutually_exclusive_group()
-    how.add_argument("--connect", metavar="PSP_IP", help="connect out to a PSP that shows this address (no firewall rule)")
+    how.add_argument("--auto", action="store_true", help="auto-discover any PSP on the local Wi-Fi and connect (default)")
+    how.add_argument("--connect", metavar="PSP_IP", help="connect out to a specific PSP IP address")
     how.add_argument("--listen", action="store_true", help="wait for the PSP to connect to this PC")
+    how.add_argument("--idle", action="store_true", help="start idle until controlled from the web page")
     ap.add_argument("--bind", default="0.0.0.0", help="address for --listen (127.0.0.1 = this PC only)")
     ap.add_argument("--port", type=int, help="stream port, default 12580")
     ap.add_argument("--web-port", type=int, default=12581, help="control page port, default 12581")
@@ -53,24 +55,27 @@ def main():
     server = web.serve(host, args.web_port, quit_event)
     winmm = ctypes.WinDLL("winmm") if sys.platform == "win32" else None
     if winmm:
-        winmm.timeBeginPeriod(1)                # otherwise sleeps are 15.6 ms steps and 30 fps stutters
+        winmm.timeBeginPeriod(1)
     host.start()
     try:
         if args.connect:
             host.set_mode("connect")
         elif args.listen:
             host.set_mode("listen", args.bind)
+        elif not args.idle:
+            host.set_mode("auto")
         for name in ("SIGINT", "SIGTERM", "SIGBREAK"):
-            if hasattr(signal, name):           # SIGBREAK exists on Windows only
+            if hasattr(signal, name):
                 signal.signal(getattr(signal, name), lambda *_: quit_event.set())
         url = f"http://127.0.0.1:{args.web_port}"
-        print(f"PSP2000 PC Streamer\n  Control page: {url}\n  Close this window or press Ctrl+C to stop.", flush=True)
+        print(f"PSP2000 PC Streamer ({host.mode} mode)\n  Control page: {url}\n  Close this window or press Ctrl+C to stop.",
+              flush=True)
         if args.open:
             webbrowser.open(url)
-        while not quit_event.wait(0.5):         # short waits keep Ctrl+C responsive on Windows
+        while not quit_event.wait(0.5):
             pass
     finally:
-        host.stop()                             # releases every held key first
+        host.stop()
         server.shutdown()
         if winmm:
             winmm.timeEndPeriod(1)

@@ -7,7 +7,7 @@ main{max-width:980px;margin:auto;padding:16px;display:grid;gap:14px;grid-templat
 header{grid-column:1/-1;display:flex;align-items:center;gap:10px;flex-wrap:wrap}h1{font-size:19px;margin:0;font-weight:600}
 h2{font-size:12px;margin:0 0 10px;color:var(--dim);text-transform:uppercase;letter-spacing:.08em;font-weight:600}
 section{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;min-width:0}
-#dot{width:11px;height:11px;border-radius:50%;background:var(--dim)}#dot.streaming{background:var(--ok)}#dot.waiting,#dot.connecting{background:#ffc857}
+#dot{width:11px;height:11px;border-radius:50%;background:var(--dim)}#dot.streaming{background:var(--ok)}#dot.waiting,#dot.connecting,#dot.searching{background:#ffc857}
 #state{color:var(--dim)}#quit{margin-left:auto}
 button{font:inherit;color:var(--fg);background:#22304d;border:1px solid var(--line);border-radius:9px;padding:9px 14px;cursor:pointer}
 button.on{background:var(--hi);color:#04121f;border-color:var(--hi);font-weight:600}button:focus-visible,input:focus-visible{outline:2px solid var(--hi)}
@@ -21,8 +21,8 @@ svg{width:100%;height:auto;display:block}svg .b{fill:#22304d;stroke:var(--line)}
 </style></head><body><main>
 <header><i id="dot"></i><h1>PSP2000 PC Streamer</h1><span id="state"></span><button id="quit">Quit</button></header>
 <section><h2>Connection</h2>
-<div class="row" style="margin-top:0"><input id="ip" type="text" inputmode="decimal" placeholder="Address shown on the PSP" aria-label="PSP address"><button id="connect">Connect to PSP</button></div>
-<div class="row"><button id="listen">Wait for PSP</button><button id="idle">Stop</button></div>
+<div class="row" style="margin-top:0"><button id="auto">Auto Discover PSP</button><button id="listen">Wait for PSP</button><button id="idle">Stop</button></div>
+<div class="row"><input id="ip" type="text" inputmode="decimal" placeholder="Optional fixed PSP IP" aria-label="PSP address"><button id="connect">Connect IP</button></div>
 <div id="msg" role="status"></div></section>
 <section><h2>Live (480×272 target)</h2><div id="nums"><div><b id="fps">0</b><span>Hz (fps)</span></div><div><b id="kbps">0</b><span>KB/s</span></div><div><b id="rtt">–</b><span>ms round trip</span></div><div><b id="quality">–</b><span>JPEG quality</span></div></div>
 <p class="dim" id="capture" style="margin:12px 0 0"></p></section>
@@ -57,8 +57,8 @@ async function sources(){const d=await call('/api/sources');if(!d)return;$('back
  radio($('sources'),'source',[...d.monitors.map((m,i)=>({id:m.id,text:`Monitor ${i+1} (${m.size[0]}×${m.size[1]})`})),...d.windows.map(w=>({id:w.id,text:w.title}))],'source');
  radio($('profiles'),'profile',d.profiles.map(p=>({id:p.id,text:p.label})),'profile');poll(true)}
 function show(s){const c=s.settings;$('dot').className=s.state;
- $('state').textContent={idle:'Not connected',waiting:`Waiting for the PSP on port ${c.port}`,connecting:`Connecting to ${c.psp_ip}`,streaming:`Streaming to ${s.peer}${s.delta_mode?' (480×272 Delta+HW)':''}`}[s.state];
- for(const m of['connect','listen'])$(m).classList.toggle('on',s.mode===m);
+ $('state').textContent={idle:'Not connected',searching:'Auto-discovering PSP on Wi-Fi...',waiting:`Waiting for the PSP on port ${c.port}`,connecting:`Connecting to ${c.psp_ip}`,streaming:`Streaming to ${s.peer}${s.delta_mode?' (480×272 Delta+HW)':''}`}[s.state];
+ for(const m of['auto','connect','listen'])$(m).classList.toggle('on',s.mode===m);
  $('fps').textContent=Math.round(s.fps);$('kbps').textContent=Math.round(s.kbps);$('rtt').textContent=s.rtt_ms??'–';$('quality').textContent=s.state==='streaming'?s.quality:'–';
  $('capture').textContent=s.state==='streaming'?`Capture: ${s.capture} (${s.capture_ms} ms)`:'';if(Date.now()>errorUntil)$('msg').textContent=s.message;
  document.querySelectorAll('#pad g').forEach(g=>g.firstElementChild.classList.toggle('on',!!(s.pad.buttons&+g.dataset.b)));
@@ -70,7 +70,7 @@ function show(s){const c=s.settings;$('dot').className=s.state;
  $('budgetv').textContent=`${c.budget_kb} KB`;$('fpsv').textContent=`${c.fps} Hz`;if(first){$('ip').value=c.psp_ip;first=false}}
 async function poll(once){const s=await call('/api/status');if(s)show(s);if(once!==true)setTimeout(poll,200)}
 $('connect').onclick=async()=>{if(await call('/api/settings',{psp_ip:$('ip').value}))call('/api/mode',{mode:'connect'})};$('ip').onkeydown=e=>{if(e.key==='Enter')$('connect').click()};
-$('listen').onclick=()=>call('/api/mode',{mode:'listen'});$('idle').onclick=()=>call('/api/mode',{mode:'idle'});$('quit').onclick=()=>call('/api/quit',{});$('refresh').onclick=sources;
+$('auto').onclick=()=>call('/api/mode',{mode:'auto'});$('listen').onclick=()=>call('/api/mode',{mode:'listen'});$('idle').onclick=()=>call('/api/mode',{mode:'idle'});$('quit').onclick=()=>call('/api/quit',{});$('refresh').onclick=sources;
 for(const k of['input','cursor','audio'])$(k).onchange=e=>set({[k]:e.target.checked});
 $('budget_kb').onchange=e=>set({budget_kb:+e.target.value});$('fpsr').onchange=e=>set({fps:+e.target.value});
 document.querySelectorAll('input[name=backend]').forEach(i=>i.onchange=()=>set({backend:i.value}));sources();poll();

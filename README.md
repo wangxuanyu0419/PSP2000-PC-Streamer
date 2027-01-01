@@ -39,17 +39,18 @@ chmod +x scripts/deploy_psp_mac.sh
 
 *(Uses `dot_clean` automatically so macOS never leaves `._*` "Corrupted Data" icons on the memory stick.)*
 
-### 2. Connect & Stream
+### 2. Zero-Config Auto-Connect & Stream
 
-1. **On the PSP**: Open **Game > Memory Stick > PSP2000 PC Streamer** → select **Wait for the PC** → choose your 2.4 GHz WPA2-AES Wi-Fi network. The PSP displays its IP address (e.g. `192.168.1.50`).
-2. **On your PC / Mac**:
+1. **On your PC / Mac**:
    - **macOS / Linux**:
      ```bash
      ./launch-streamer.sh
      ```
+     *(Optional background login daemon on macOS so you never have to start it manually: `./scripts/macos_autostart.sh install`)*
    - **Windows**:
-     Double-click **`Launch-PSPStreamer.bat`** (automatically sets up `.venv` on first launch).
-3. Your browser opens **`http://127.0.0.1:12581`**. Enter the IP address shown on the PSP and click **Connect to PSP**.
+     Double-click **`Launch-PSPStreamer.bat`**.
+2. **On the PSP**: Open **Game > Memory Stick > PSP2000 PC Streamer** → select **Wait for the PC** (tip: toggle **Auto-start on launch: On** in the PSP menu once so future launches auto-join your saved Wi-Fi and enter waiting mode with zero clicks!).
+3. **Automatic Connection**: The host starts in **Auto Discover** mode by default—listening for the PSP's UDP `PSPS_HELLO` broadcast beacon and scanning your local Wi-Fi `/24` subnet. It automatically discovers the PSP (even if DHCP assigns a new IP) and begins streaming within 1–2 seconds without typing any IP address. Web controls and live telemetry remain available at **`http://127.0.0.1:12581`**.
 
 > **macOS Permissions**: On first run, grant your terminal app **Screen Recording** (to capture desktop windows) and **Accessibility** (to inject PSP button/mouse input) under *System Settings → Privacy & Security*, then restart the terminal. System audio streaming is enabled by default on Windows (WASAPI loopback) and optional on macOS via `brew install blackhole-2ch`.
 

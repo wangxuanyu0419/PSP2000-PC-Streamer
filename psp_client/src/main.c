@@ -18,7 +18,7 @@
 #include "gfx.h"
 #include "net.h"
 
-PSP_MODULE_INFO("PSPStream", 0, 2, 0);
+PSP_MODULE_INFO("PSPStream", 0, 2, 1);
 PSP_MAIN_THREAD_ATTR(PSP_THREAD_ATTR_USER | PSP_THREAD_ATTR_VFPU);
 PSP_MAIN_THREAD_STACK_SIZE_KB(128);
 PSP_HEAP_SIZE_KB(-2048);
@@ -149,20 +149,28 @@ static int wifi_up(void) {
         snprintf(notice, sizeof notice, "Turn on the WLAN switch of the PSP");
         return 0;
     }
-    if (!cfg.test_autostart) {
+    if (!cfg.test_autostart && !cfg.auto_connect) {
         if (wifi_dialog()) return 1;
         snprintf(notice, sizeof notice, "Wi-Fi is not connected");
         return 0;
     }
     r = sceNetApctlConnect(1);
     say("[pspstream] apctl connect: 0x%08X\n", r);
+    read_pad();
     for (int i = 0; i < 600 && !quit; i++) {
+        read_pad();
         if (net_wifi_state() == PSP_NET_APCTL_STATE_GOT_IP) return 1;
+        if (!cfg.test_autostart && (pad_pressed & PSP_CTRL_CIRCLE)) {
+            sceNetApctlDisconnect();
+            break;
+        }
         gfx_begin();
         header(NULL);
-        centre(FONT_M, 130, COL_TEXT, "Joining Wi-Fi ...");
+        centre(FONT_M, 124, COL_TEXT, "Auto-joining saved Wi-Fi ...");
+        if (!cfg.test_autostart) footer(GL_CIRCLE " Pick Wi-Fi manually");
         present();
     }
+    if (!cfg.test_autostart && wifi_dialog()) return 1;
     snprintf(notice, sizeof notice, "Wi-Fi is not connected");
     return 0;
 }
@@ -171,7 +179,7 @@ static int wifi_up(void) {
 static int open_connection(void) {
     char ip[16] = "", target[32];
     int listener = -1, sock = -1, result = -1;
-    unsigned started = 0, retry = 0;
+    unsigned started = 0, retry = 0, beacon_at = 0;
     if (!wifi_up()) return -1;
     snprintf(target, sizeof target, "%u.%u.%u.%u", cfg.ip[0], cfg.ip[1], cfg.ip[2], cfg.ip[3]);
     if (cfg.mode == MODE_PSP_LISTEN && (listener = net_listen(cfg.test_autostart ? cfg.ip : NULL, cfg.port)) < 0) {
@@ -188,6 +196,10 @@ static int open_connection(void) {
         if (!net_local_ip(ip)) { snprintf(notice, sizeof notice, "Wi-Fi connection lost"); break; }
         if (listener >= 0) {
             if ((result = net_accept(listener)) >= 0) break;
+            if (now_ms() >= beacon_at) {
+                net_broadcast_hello(ip, cfg.port);
+                beacon_at = now_ms() + 600;
+            }
         } else if (sock < 0) {
             if (now_ms() >= retry) { sock = net_connect_start(cfg.ip, cfg.port); started = now_ms(); }
             if (sock < 0 && now_ms() >= retry) retry = now_ms() + 1000;
@@ -590,29 +602,30 @@ static int menu(void) {                         /* returns 1 to open a connectio
     if (at < 0) at = cfg.mode == MODE_PC_LISTEN;
     while (!quit) {
         char address[40], battery[16];
-        const char *label[5] = {"Wait for the PC", "Connect to the PC", "PC address", "Sound", "Exit"};
-        const char *value[5] = {"recommended", "", address, cfg.audio ? "On" : "Off", ""};
+        const char *label[6] = {"Wait for the PC", "Connect to the PC", "Auto-start on launch", "PC address", "Sound", "Exit"};
+        const char *value[6] = {"auto-discovered", "", cfg.auto_connect ? "On" : "Off", address, cfg.audio ? "On" : "Off", ""};
         read_pad();
-        if (pad_pressed & PSP_CTRL_DOWN) at = (at + 1) % 5;
-        if (pad_pressed & PSP_CTRL_UP) at = (at + 4) % 5;
+        if (pad_pressed & PSP_CTRL_DOWN) at = (at + 1) % 6;
+        if (pad_pressed & PSP_CTRL_UP) at = (at + 5) % 6;
         if (pad_pressed & (PSP_CTRL_CROSS | PSP_CTRL_LEFT | PSP_CTRL_RIGHT)) {
             int cross = pad_pressed & PSP_CTRL_CROSS;
             if (at < 2 && cross) { cfg.mode = at ? MODE_PC_LISTEN : MODE_PSP_LISTEN; notice[0] = 0; config_save(); return 1; }
-            if (at == 2 && cross) { edit_address(); continue; }
-            if (at == 3) { cfg.audio = !cfg.audio; config_save(); }
-            if (at == 4 && cross) return 0;
+            if (at == 2) { cfg.auto_connect = !cfg.auto_connect; config_save(); }
+            if (at == 3 && cross) { edit_address(); continue; }
+            if (at == 4) { cfg.audio = !cfg.audio; config_save(); }
+            if (at == 5 && cross) return 0;
         }
         snprintf(address, sizeof address, "%u.%u.%u.%u:%d", cfg.ip[0], cfg.ip[1], cfg.ip[2], cfg.ip[3], cfg.port);
         int percent = scePowerIsBatteryExist() ? scePowerGetBatteryLifePercent() : -1;
         if (percent >= 0) snprintf(battery, sizeof battery, "%d%%", percent); else battery[0] = 0;
         gfx_begin();
         header(battery[0] ? battery : NULL);
-        for (int i = 0; i < 5; i++) {
-            int y = 54 + i * 33 + (i > 1) * 6;
-            gfx_rect(16, y, SCR_W - 32, 28, i == at ? 0x50FFC24C : 0x18FFFFFF);
-            if (i == at) gfx_rect(16, y, 3, 28, COL_HI);
-            gfx_text(FONT_M, 30, y + 4, COL_TEXT, label[i]);
-            gfx_text(FONT_M, SCR_W - 30 - gfx_textw(FONT_M, value[i]), y + 4, i ? COL_DIM : COL_OK, value[i]);
+        for (int i = 0; i < 6; i++) {
+            int y = 50 + i * 29 + (i > 1) * 6;
+            gfx_rect(16, y, SCR_W - 32, 26, i == at ? 0x50FFC24C : 0x18FFFFFF);
+            if (i == at) gfx_rect(16, y, 3, 26, COL_HI);
+            gfx_text(FONT_M, 30, y + 3, COL_TEXT, label[i]);
+            gfx_text(FONT_M, SCR_W - 30 - gfx_textw(FONT_M, value[i]), y + 3, i ? COL_DIM : COL_OK, value[i]);
         }
         if (notice[0]) {
             gfx_rect(0, 246, SCR_W, 26, 0xC0202060);
